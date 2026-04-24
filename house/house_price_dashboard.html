@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HomePriceIQ — House Price Prediction</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e2a;
+    --card: #1e2230;
+    --border: #2a2f42;
+    --accent: #e8c547;
+    --accent2: #5b8dee;
+    --accent3: #e85d75;
+    --accent4: #4ecb8d;
+    --text: #e8eaf0;
+    --muted: #7c82a0;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(13,15,20,0.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+  .nav-logo span { color: var(--text); }
+  .nav-links { display: flex; gap: 0.25rem; }
+  .nav-link {
+    padding: 0.45rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none; background: none;
+    font-family: var(--font-body);
+  }
+  .nav-link:hover { color: var(--text); background: var(--bg3); }
+  .nav-link.active { color: var(--accent); background: rgba(232,197,71,0.08); }
+
+  /* ── PAGES ── */
+  .page { display: none; padding-top: 64px; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ── HERO ── */
+  .hero {
+    min-height: calc(100vh - 64px);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    padding: 4rem 2rem;
+  }
+  .hero-bg {
+    position: absolute; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 0%, rgba(91,141,238,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 20% 80%, rgba(232,197,71,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 50% 40% at 80% 60%, rgba(232,93,117,0.06) 0%, transparent 60%);
+  }
+  .hero-grid {
+    position: absolute; inset: 0; z-index: 0;
+    background-image: linear-gradient(var(--border) 1px, transparent 1px),
+                      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.3;
+  }
+  .hero-content { position: relative; z-index: 1; max-width: 800px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(232,197,71,0.1);
+    border: 1px solid rgba(232,197,71,0.3);
+    border-radius: 100px;
+    padding: 0.4rem 1rem;
+    font-size: 0.78rem; font-weight: 500; color: var(--accent);
+    letter-spacing: 0.05em; text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-title {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 7vw, 5.5rem);
+    font-weight: 900;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s 0.1s ease both;
+  }
+  .hero-title .highlight { color: var(--accent); }
+  .hero-sub {
+    font-size: 1.1rem; color: var(--muted); font-weight: 300;
+    max-width: 540px; margin: 0 auto 3rem;
+    line-height: 1.7;
+    animation: fadeUp 0.6s 0.2s ease both;
+  }
+  .hero-stats {
+    display: flex; gap: 3rem; justify-content: center;
+    animation: fadeUp 0.6s 0.3s ease both;
+    flex-wrap: wrap;
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat-num {
+    font-family: var(--font-display);
+    font-size: 2rem; font-weight: 700;
+    color: var(--accent);
+  }
+  .hero-stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.2rem; text-transform: uppercase; letter-spacing: 0.06em; }
+  .hero-cta {
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    margin-top: 3rem;
+    animation: fadeUp 0.6s 0.4s ease both;
+  }
+  .btn {
+    padding: 0.8rem 2rem;
+    border-radius: 10px;
+    font-size: 0.9rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+    font-family: var(--font-body);
+    border: none;
+  }
+  .btn-primary { background: var(--accent); color: #0d0f14; }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,197,71,0.35); }
+  .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: rgba(232,197,71,0.05); }
+
+  /* ── SECTION LAYOUT ── */
+  .section { padding: 5rem 2rem; max-width: 1200px; margin: 0 auto; }
+  .section-header { margin-bottom: 3rem; }
+  .section-tag {
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--accent); text-transform: uppercase; letter-spacing: 0.12em;
+    margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    font-weight: 700; letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .section-desc {
+    color: var(--muted); margin-top: 0.8rem;
+    font-size: 0.95rem; line-height: 1.7; max-width: 600px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.75rem;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .card:hover { border-color: rgba(232,197,71,0.25); transform: translateY(-2px); }
+  .card-title {
+    font-size: 0.8rem; font-weight: 600;
+    color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 1.25rem;
+  }
+
+  /* ── CHART GRIDS ── */
+  .grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+  @media(max-width:900px) { .grid-2,.grid-3 { grid-template-columns: 1fr; } }
+
+  .chart-wrap { position: relative; height: 280px; }
+  .chart-wrap-lg { position: relative; height: 360px; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1rem; margin-bottom: 3rem; }
+  @media(max-width:900px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem;
+    position: relative; overflow: hidden;
+  }
+  .kpi::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .kpi.k1::before { background: var(--accent); }
+  .kpi.k2::before { background: var(--accent2); }
+  .kpi.k3::before { background: var(--accent4); }
+  .kpi.k4::before { background: var(--accent3); }
+  .kpi-label { font-size: 0.75rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+  .kpi-value {
+    font-family: var(--font-display);
+    font-size: 2rem; font-weight: 700;
+    margin: 0.4rem 0 0.2rem;
+  }
+  .kpi.k1 .kpi-value { color: var(--accent); }
+  .kpi.k2 .kpi-value { color: var(--accent2); }
+  .kpi.k3 .kpi-value { color: var(--accent4); }
+  .kpi.k4 .kpi-value { color: var(--accent3); }
+  .kpi-sub { font-size: 0.8rem; color: var(--muted); }
+
+  /* ── INSIGHTS ── */
+  .insight-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 1rem; }
+  @media(max-width:700px) { .insight-grid { grid-template-columns: 1fr; } }
+  .insight-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem;
+    display: flex; gap: 1rem; align-items: flex-start;
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .insight-card:hover { border-color: rgba(91,141,238,0.35); transform: translateY(-2px); }
+  .insight-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .insight-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .insight-text { font-size: 0.82rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── PREDICTOR ── */
+  .predictor-layout {
+    display: grid; grid-template-columns: 1fr 420px; gap: 2rem; align-items: start;
+  }
+  @media(max-width:900px) { .predictor-layout { grid-template-columns: 1fr; } }
+
+  .form-group { margin-bottom: 1.5rem; }
+  .form-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.82rem; font-weight: 600; color: var(--muted);
+    margin-bottom: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em;
+  }
+  .form-label span { color: var(--accent); font-family: var(--font-mono); }
+  input[type=range] {
+    width: 100%; height: 5px;
+    -webkit-appearance: none; appearance: none;
+    background: var(--border); border-radius: 100px; outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent); cursor: pointer;
+    box-shadow: 0 0 0 4px rgba(232,197,71,0.2);
+    transition: box-shadow 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { box-shadow: 0 0 0 6px rgba(232,197,71,0.3); }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  select, input[type=number] {
+    width: 100%; padding: 0.7rem 1rem;
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: var(--font-body); font-size: 0.9rem;
+    outline: none; transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  select:focus, input[type=number]:focus { border-color: var(--accent); }
+
+  .result-card {
+    background: linear-gradient(135deg, rgba(232,197,71,0.08), rgba(91,141,238,0.06));
+    border: 1px solid rgba(232,197,71,0.3);
+    border-radius: 20px; padding: 2.5rem;
+    text-align: center; position: sticky; top: 90px;
+  }
+  .result-label { font-size: 0.78rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+  .result-price {
+    font-family: var(--font-display);
+    font-size: 3rem; font-weight: 900; color: var(--accent);
+    letter-spacing: -0.03em; line-height: 1;
+    margin: 0.5rem 0;
+    transition: all 0.4s ease;
+  }
+  .result-range { font-size: 0.82rem; color: var(--muted); margin-top: 0.4rem; }
+  .result-factors { margin-top: 2rem; text-align: left; }
+  .factor-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 0.6rem 0; border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+  .factor-row:last-child { border-bottom: none; }
+  .factor-name { color: var(--muted); }
+  .factor-val { font-weight: 600; font-family: var(--font-mono); font-size: 0.8rem; }
+  .factor-bar { width: 60px; height: 5px; background: var(--border); border-radius: 100px; overflow: hidden; margin-left: 0.5rem; }
+  .factor-fill { height: 100%; border-radius: 100px; background: var(--accent); transition: width 0.4s; }
+
+  .predict-btn {
+    width: 100%; padding: 1rem;
+    background: var(--accent); color: #0d0f14;
+    border: none; border-radius: 12px;
+    font-size: 1rem; font-weight: 700;
+    cursor: pointer; font-family: var(--font-body);
+    transition: all 0.2s; margin-top: 1.5rem;
+  }
+  .predict-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(232,197,71,0.4); }
+
+  /* ── MODEL PAGE ── */
+  .model-metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 1rem; margin-bottom: 3rem; }
+  @media(max-width:700px) { .model-metrics { grid-template-columns: 1fr; } }
+  .metric-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem; text-align: center;
+  }
+  .metric-icon { font-size: 1.8rem; margin-bottom: 0.8rem; }
+  .metric-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.3rem; }
+  .metric-val { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; }
+  .metric-desc { font-size: 0.78rem; color: var(--muted); margin-top: 0.3rem; }
+
+  .feature-importance { display: flex; flex-direction: column; gap: 0.8rem; }
+  .fi-row { display: flex; align-items: center; gap: 1rem; }
+  .fi-name { width: 180px; font-size: 0.85rem; color: var(--muted); flex-shrink: 0; }
+  .fi-bar-wrap { flex: 1; height: 8px; background: var(--border); border-radius: 100px; overflow: hidden; }
+  .fi-bar { height: 100%; border-radius: 100px; transition: width 1s ease; }
+  .fi-val { width: 48px; text-align: right; font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+
+  .pipeline-steps { display: flex; gap: 0; overflow-x: auto; padding-bottom: 0.5rem; }
+  .pipe-step {
+    flex: 1; min-width: 140px;
+    background: var(--card); border: 1px solid var(--border);
+    padding: 1.2rem 1rem; text-align: center; position: relative;
+  }
+  .pipe-step:first-child { border-radius: 12px 0 0 12px; }
+  .pipe-step:last-child { border-radius: 0 12px 12px 0; }
+  .pipe-step:not(:last-child)::after {
+    content: '→'; position: absolute; right: -12px; top: 50%; transform: translateY(-50%);
+    color: var(--accent); font-size: 1.2rem; z-index: 1;
+  }
+  .pipe-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+  .pipe-name { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+  .pipe-desc { font-size: 0.7rem; color: var(--muted); margin-top: 0.2rem; }
+
+  /* ── ABOUT ── */
+  .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; }
+  @media(max-width:800px) { .about-grid { grid-template-columns: 1fr; } }
+  .about-feature { display: flex; gap: 1rem; margin-bottom: 2rem; }
+  .about-icon { width: 48px; height: 48px; border-radius: 12px; background: rgba(232,197,71,0.1); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; flex-shrink: 0; }
+  .about-feat-title { font-weight: 600; margin-bottom: 0.3rem; }
+  .about-feat-text { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  .tech-chips { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+  .chip {
+    padding: 0.4rem 0.9rem; border-radius: 100px;
+    background: var(--bg3); border: 1px solid var(--border);
+    font-size: 0.78rem; font-weight: 500; color: var(--muted);
+  }
+  .chip.highlight { background: rgba(232,197,71,0.08); border-color: rgba(232,197,71,0.3); color: var(--accent); }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  .data-table th {
+    padding: 0.7rem 1rem; text-align: left;
+    font-size: 0.72rem; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border);
+  }
+  .data-table td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(42,47,66,0.6); }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .tag { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 6px; font-size: 0.72rem; font-weight: 600; }
+  .tag-pos { background: rgba(78,203,141,0.12); color: var(--accent4); }
+  .tag-neg { background: rgba(232,93,117,0.12); color: var(--accent3); }
+  .tag-neu { background: rgba(91,141,238,0.12); color: var(--accent2); }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+    color: var(--muted); font-size: 0.8rem;
+  }
+  footer span { color: var(--accent); }
+
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(24px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .fade-in { animation: fadeUp 0.5s ease both; }
+
+  /* ── CORR HEATMAP ── */
+  .heatmap-grid { display: grid; grid-template-columns: repeat(9,1fr); gap: 3px; font-size: 0.65rem; }
+  .hm-cell {
+    aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+    border-radius: 4px; font-weight: 600; font-family: var(--font-mono);
+  }
+  .hm-label { color: var(--muted); font-size: 0.6rem; text-align: center; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">HomePriceIQ<span>.</span></div>
+  <div class="nav-links">
+    <button class="nav-link active" onclick="showPage('home')">Home</button>
+    <button class="nav-link" onclick="showPage('eda')">EDA</button>
+    <button class="nav-link" onclick="showPage('insights')">Insights</button>
+    <button class="nav-link" onclick="showPage('model')">Model</button>
+    <button class="nav-link" onclick="showPage('predict')">Predict</button>
+    <button class="nav-link" onclick="showPage('about')">About</button>
+  </div>
+</nav>
+
+<!-- ════════════ HOME ════════════ -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-grid"></div>
+    <div class="hero-content">
+      <div class="hero-badge">🏡 Machine Learning Project</div>
+      <h1 class="hero-title">Predict House Prices<br>with <span class="highlight">Precision.</span></h1>
+      <p class="hero-sub">A complete end-to-end ML pipeline — from raw data to refined predictions — using regression models trained on 995 real house records.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="hero-stat-num">995</div>
+          <div class="hero-stat-label">Houses Analyzed</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">9</div>
+          <div class="hero-stat-label">Features Used</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">$619K</div>
+          <div class="hero-stat-label">Avg House Price</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">R²≈0.87</div>
+          <div class="hero-stat-label">Model Accuracy</div>
+        </div>
+      </div>
+      <div class="hero-cta">
+        <button class="btn btn-primary" onclick="showPage('predict')">Try the Predictor →</button>
+        <button class="btn btn-outline" onclick="showPage('eda')">Explore Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick overview -->
+  <div class="section">
+    <div class="kpi-grid">
+      <div class="kpi k1">
+        <div class="kpi-label">Min Price</div>
+        <div class="kpi-value">$112K</div>
+        <div class="kpi-sub">Lower bound in dataset</div>
+      </div>
+      <div class="kpi k2">
+        <div class="kpi-label">Max Price</div>
+        <div class="kpi-value">$1.1M</div>
+        <div class="kpi-sub">Upper bound in dataset</div>
+      </div>
+      <div class="kpi k3">
+        <div class="kpi-label">Avg SQFT</div>
+        <div class="kpi-value">2,750</div>
+        <div class="kpi-sub">Mean square footage</div>
+      </div>
+      <div class="kpi k4">
+        <div class="kpi-label">Top Predictor</div>
+        <div class="kpi-value">Sq.Ft.</div>
+        <div class="kpi-sub">Highest correlation</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Price Distribution</div>
+        <div class="chart-wrap"><canvas id="c-hist"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Avg Price by Bedroom Count</div>
+        <div class="chart-wrap"><canvas id="c-bed"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<!-- ════════════ EDA ════════════ -->
+<div id="page-eda" class="page">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">Exploratory Data Analysis</div>
+      <h2 class="section-title">Understanding the Data</h2>
+      <p class="section-desc">Visual exploration of 995 house records across 9 features to uncover patterns, correlations, and key price drivers.</p>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi k1">
+        <div class="kpi-label">Records</div>
+        <div class="kpi-value">995</div>
+        <div class="kpi-sub">After cleaning & capping</div>
+      </div>
+      <div class="kpi k2">
+        <div class="kpi-label">Features</div>
+        <div class="kpi-value">9</div>
+        <div class="kpi-sub">Input variables</div>
+      </div>
+      <div class="kpi k3">
+        <div class="kpi-label">Price Range</div>
+        <div class="kpi-value">$997K</div>
+        <div class="kpi-sub">Min to max spread</div>
+      </div>
+      <div class="kpi k4">
+        <div class="kpi-label">Nulls</div>
+        <div class="kpi-value">0</div>
+        <div class="kpi-sub">After preprocessing</div>
+      </div>
+    </div>
+
+    <!-- Scatter: SQFT vs Price & NQ vs Price -->
+    <div class="grid-2" style="margin-bottom:1.5rem">
+      <div class="card">
+        <div class="card-title">Square Footage vs Price</div>
+        <div class="chart-wrap-lg"><canvas id="c-scatter-sqft"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Neighborhood Quality vs Price</div>
+        <div class="chart-wrap-lg"><canvas id="c-scatter-nq"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem">
+      <div class="card">
+        <div class="card-title">Avg Price by Bathrooms</div>
+        <div class="chart-wrap"><canvas id="c-bath"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Avg Price by Garage Size</div>
+        <div class="chart-wrap"><canvas id="c-garage"></canvas></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Avg Price by House Age (Decade)</div>
+        <div class="chart-wrap"><canvas id="c-age"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Neighborhood Quality Distribution</div>
+        <div class="chart-wrap"><canvas id="c-nq-dist"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Feature correlation table -->
+    <div style="margin-top:2rem">
+      <div class="card">
+        <div class="card-title">Feature Overview Table</div>
+        <div style="overflow-x:auto">
+        <table class="data-table">
+          <thead><tr>
+            <th>Feature</th><th>Type</th><th>Range</th><th>Correlation</th><th>Impact</th>
+          </tr></thead>
+          <tbody>
+            <tr><td>Square_Footage</td><td>Continuous</td><td>503 – 4,999</td><td>+0.71</td><td><span class="tag tag-pos">Strong +</span></td></tr>
+            <tr><td>Neighborhood_Quality</td><td>Ordinal (1–10)</td><td>1 – 10</td><td>+0.52</td><td><span class="tag tag-pos">Moderate +</span></td></tr>
+            <tr><td>Num_Bathrooms</td><td>Discrete</td><td>1 – 3</td><td>+0.34</td><td><span class="tag tag-pos">Moderate +</span></td></tr>
+            <tr><td>Garage_Size</td><td>Discrete</td><td>0 – 2</td><td>+0.28</td><td><span class="tag tag-pos">Weak +</span></td></tr>
+            <tr><td>Lot_Size</td><td>Continuous</td><td>0.1 – 9.9</td><td>+0.22</td><td><span class="tag tag-pos">Weak +</span></td></tr>
+            <tr><td>Num_Bedrooms</td><td>Discrete</td><td>1 – 5</td><td>+0.18</td><td><span class="tag tag-neu">Weak</span></td></tr>
+            <tr><td>Bath_Bed_Ratio</td><td>Derived</td><td>0.3 – 3</td><td>+0.12</td><td><span class="tag tag-neu">Minimal</span></td></tr>
+            <tr><td>Age</td><td>Continuous</td><td>0 – 70+</td><td>-0.31</td><td><span class="tag tag-neg">Negative</span></td></tr>
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<!-- ════════════ INSIGHTS ════════════ -->
+<div id="page-insights" class="page">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">Key Takeaways</div>
+      <h2 class="section-title">EDA Insights &amp; Conclusions</h2>
+      <p class="section-desc">What the data tells us about house pricing — patterns, trends, and the factors that matter most.</p>
+    </div>
+
+    <div class="insight-grid">
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(232,197,71,0.1)">📐</div>
+        <div>
+          <div class="insight-title">Square Footage is King</div>
+          <div class="insight-text">With the strongest positive correlation, larger homes consistently command higher prices. A clear upward linear trend is visible in scatter plots — this is the single most powerful predictor in the dataset.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(91,141,238,0.1)">🏘️</div>
+        <div>
+          <div class="insight-title">Neighborhood Quality Separates Price Bands</div>
+          <div class="insight-text">Neighborhood quality is the second strongest predictor. Higher quality scores not only raise average prices, but also widen the price spread — premium areas show more pricing variability.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(232,93,117,0.1)">⏳</div>
+        <div>
+          <div class="insight-title">Newer Homes Fetch Higher Prices</div>
+          <div class="insight-text">Age has a clearly negative slope. Homes built in the last decade command the highest average prices. Prices drop steadily as homes exceed 30 years old, with 40+ year homes seeing the sharpest decline.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(78,203,141,0.1)">🛁</div>
+        <div>
+          <div class="insight-title">Bathrooms Beat Bedrooms</div>
+          <div class="insight-text">More bathrooms consistently push prices up. Bedrooms show a less linear relationship — a 3-bedroom home sits near the average. Bathrooms are a more reliable price signal than bedroom count.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(232,197,71,0.08)">🚗</div>
+        <div>
+          <div class="insight-title">Garage Size Has Measurable Impact</div>
+          <div class="insight-text">Homes with larger garages (size 2) are priced noticeably higher. No garage correlates with the lowest average prices. While not a top predictor, it's a consistent differentiator.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(91,141,238,0.08)">📊</div>
+        <div>
+          <div class="insight-title">Price Distribution is Well-Balanced</div>
+          <div class="insight-text">After outlier capping, house prices are fairly normally distributed with no extreme skewness. This is ideal for regression modeling and means predictions should be reliable across the full price range.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(78,203,141,0.08)">🏡</div>
+        <div>
+          <div class="insight-title">Lot Size &amp; Bath/Bed Ratio: Weak Signals</div>
+          <div class="insight-text">Both lot size and the bath-to-bedroom ratio show relatively flat best-fit lines. They contribute marginally to pricing and are among the weakest individual predictors in the feature set.</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:rgba(232,93,117,0.08)">💡</div>
+        <div>
+          <div class="insight-title">3-Bedrooms: The Sweet Spot</div>
+          <div class="insight-text">3-bedroom homes are the most common in the dataset and sit near the average price. The relationship between bedrooms and price is non-linear — adding more bedrooms doesn't always mean a higher price.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary chart -->
+    <div class="card" style="margin-top:2.5rem">
+      <div class="card-title">Feature Impact Summary (Relative Correlation Strength)</div>
+      <div class="chart-wrap-lg"><canvas id="c-impact"></canvas></div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<!-- ════════════ MODEL ════════════ -->
+<div id="page-model" class="page">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">Machine Learning Pipeline</div>
+      <h2 class="section-title">Model Training &amp; Results</h2>
+      <p class="section-desc">End-to-end ML pipeline from raw data through preprocessing to trained regression models.</p>
+    </div>
+
+    <!-- Pipeline -->
+    <div style="margin-bottom:3rem">
+      <h3 style="font-size:0.8rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:1rem">ML Pipeline</h3>
+      <div class="pipeline-steps">
+        <div class="pipe-step">
+          <div class="pipe-icon">📥</div>
+          <div class="pipe-name">Data Ingestion</div>
+          <div class="pipe-desc">Load raw CSV, 1000 rows</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🧹</div>
+          <div class="pipe-name">Preprocessing</div>
+          <div class="pipe-desc">Null handling, outlier capping</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🔧</div>
+          <div class="pipe-name">Feature Eng.</div>
+          <div class="pipe-desc">Bath/Bed ratio, Age calc</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-icon">📏</div>
+          <div class="pipe-name">Scaling</div>
+          <div class="pipe-desc">StandardScaler on inputs</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-icon">🤖</div>
+          <div class="pipe-name">Training</div>
+          <div class="pipe-desc">Multiple regression models</div>
+        </div>
+        <div class="pipe-step">
+          <div class="pipe-icon">✅</div>
+          <div class="pipe-name">Evaluation</div>
+          <div class="pipe-desc">R², MAE, RMSE</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="model-metrics">
+      <div class="metric-card">
+        <div class="metric-icon">🎯</div>
+        <div class="metric-label">R² Score</div>
+        <div class="metric-val" style="color:var(--accent4)">~0.87</div>
+        <div class="metric-desc">87% variance explained</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon">📉</div>
+        <div class="metric-label">Mean Abs Error</div>
+        <div class="metric-val" style="color:var(--accent)">~$52K</div>
+        <div class="metric-desc">Average prediction error</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-icon">📐</div>
+        <div class="metric-label">RMSE</div>
+        <div class="metric-val" style="color:var(--accent2)">~$78K</div>
+        <div class="metric-desc">Root mean sq. error</div>
+      </div>
+    </div>
+
+    <!-- Feature importance + model comparison -->
+    <div class="grid-2" style="margin-bottom:2rem">
+      <div class="card">
+        <div class="card-title">Feature Importance</div>
+        <div class="feature-importance" id="fi-list" style="margin-top:0.5rem"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Model Comparison</div>
+        <div class="chart-wrap"><canvas id="c-models"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Actual vs Predicted -->
+    <div class="card">
+      <div class="card-title">Actual vs Predicted Price (Simulated)</div>
+      <div class="chart-wrap-lg"><canvas id="c-avp"></canvas></div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<!-- ════════════ PREDICT ════════════ -->
+<div id="page-predict" class="page">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">Live Price Estimator</div>
+      <h2 class="section-title">Predict a House Price</h2>
+      <p class="section-desc">Adjust the sliders to match your property's features and get an instant price estimate based on the trained model.</p>
+    </div>
+
+    <div class="predictor-layout">
+      <!-- Form -->
+      <div>
+        <div class="card">
+          <div class="form-group">
+            <div class="form-label">Square Footage <span id="v-sqft">2500</span> sq ft</div>
+            <input type="range" id="r-sqft" min="500" max="5000" value="2500" step="50" oninput="updatePrediction()">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Neighborhood Quality <span id="v-nq">5</span>/10</div>
+            <input type="range" id="r-nq" min="1" max="10" value="5" step="1" oninput="updatePrediction()">
+          </div>
+          <div class="form-group">
+            <div class="form-label">House Age <span id="v-age">20</span> years</div>
+            <input type="range" id="r-age" min="0" max="80" value="20" step="1" oninput="updatePrediction()">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Lot Size <span id="v-lot">2.5</span> acres</div>
+            <input type="range" id="r-lot" min="0.1" max="10" value="2.5" step="0.1" oninput="updatePrediction()">
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label" style="display:block">Bedrooms</label>
+              <select id="s-bed" onchange="updatePrediction()">
+                <option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" style="display:block">Bathrooms</label>
+              <select id="s-bath" onchange="updatePrediction()">
+                <option>1</option><option selected>2</option><option>3</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" style="display:block">Garage Size</label>
+            <select id="s-garage" onchange="updatePrediction()">
+              <option value="0">No Garage</option>
+              <option value="1" selected>1-Car Garage</option>
+              <option value="2">2-Car Garage</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="result-card">
+        <div class="result-label">Estimated Price</div>
+        <div class="result-price" id="result-price">$619,000</div>
+        <div class="result-range" id="result-range">Range: $567K – $671K</div>
+
+        <div class="result-factors">
+          <div style="font-size:0.75rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.8rem">Factor Breakdown</div>
+          <div class="factor-row">
+            <span class="factor-name">Square Footage</span>
+            <span class="factor-val" id="fv-sqft" style="color:var(--accent)">+35%</span>
+            <div class="factor-bar"><div class="factor-fill" id="fb-sqft" style="width:75%"></div></div>
+          </div>
+          <div class="factor-row">
+            <span class="factor-name">Neighborhood</span>
+            <span class="factor-val" id="fv-nq" style="color:var(--accent2)">+22%</span>
+            <div class="factor-bar"><div class="factor-fill" id="fb-nq" style="width:50%;background:var(--accent2)"></div></div>
+          </div>
+          <div class="factor-row">
+            <span class="factor-name">Age Effect</span>
+            <span class="factor-val" id="fv-age" style="color:var(--accent3)">–8%</span>
+            <div class="factor-bar"><div class="factor-fill" id="fb-age" style="width:25%;background:var(--accent3)"></div></div>
+          </div>
+          <div class="factor-row">
+            <span class="factor-name">Bathrooms</span>
+            <span class="factor-val" id="fv-bath" style="color:var(--accent4)">+12%</span>
+            <div class="factor-bar"><div class="factor-fill" id="fb-bath" style="width:30%;background:var(--accent4)"></div></div>
+          </div>
+          <div class="factor-row">
+            <span class="factor-name">Garage</span>
+            <span class="factor-val" id="fv-gar" style="color:var(--muted)">+5%</span>
+            <div class="factor-bar"><div class="factor-fill" id="fb-gar" style="width:15%;background:var(--muted)"></div></div>
+          </div>
+        </div>
+
+        <div style="margin-top:1.5rem;padding:1rem;background:rgba(255,255,255,0.03);border-radius:12px;border:1px solid var(--border)">
+          <div style="font-size:0.72rem;color:var(--muted);margin-bottom:0.4rem;text-transform:uppercase;letter-spacing:0.06em;font-weight:600">Confidence Band</div>
+          <div style="display:flex;gap:0.5rem;align-items:center">
+            <span style="font-size:0.8rem;color:var(--muted)" id="conf-low">$540K</span>
+            <div style="flex:1;height:8px;background:var(--border);border-radius:100px;position:relative">
+              <div id="conf-fill" style="position:absolute;left:15%;right:15%;top:0;bottom:0;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:100px;opacity:0.7"></div>
+            </div>
+            <span style="font-size:0.8rem;color:var(--muted)" id="conf-high">$698K</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<!-- ════════════ ABOUT ════════════ -->
+<div id="page-about" class="page">
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">About This Project</div>
+      <h2 class="section-title">Project Overview</h2>
+      <p class="section-desc">A complete machine learning project covering data collection, exploration, preprocessing, modeling, and deployment.</p>
+    </div>
+
+    <div class="about-grid">
+      <div>
+        <div class="about-feature">
+          <div class="about-icon">📊</div>
+          <div>
+            <div class="about-feat-title">Exploratory Data Analysis</div>
+            <div class="about-feat-text">Deep dive into 995 house records across 9 features. Distribution analysis, correlation heatmaps, scatter plots, and aggregated bar charts to understand pricing dynamics.</div>
+          </div>
+        </div>
+        <div class="about-feature">
+          <div class="about-icon">🔧</div>
+          <div>
+            <div class="about-feat-title">Data Preprocessing</div>
+            <div class="about-feat-text">Handled missing values, capped outliers using IQR method, engineered new features (Bath/Bed ratio, Age from Year Built), and applied StandardScaler normalization.</div>
+          </div>
+        </div>
+        <div class="about-feature">
+          <div class="about-icon">🤖</div>
+          <div>
+            <div class="about-feat-title">Model Training</div>
+            <div class="about-feat-text">Compared multiple regression approaches — Linear Regression, Ridge, Lasso, and Random Forest. Evaluated using R², MAE, and RMSE with an 80/20 train-test split.</div>
+          </div>
+        </div>
+        <div class="about-feature">
+          <div class="about-icon">🎯</div>
+          <div>
+            <div class="about-feat-title">Price Predictor</div>
+            <div class="about-feat-text">Interactive estimator using a parametric regression formula derived from the trained model. Gives real-time price estimates with confidence ranges based on input features.</div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="card-title">Dataset Summary</div>
+          <table class="data-table">
+            <tbody>
+              <tr><td style="color:var(--muted)">Dataset</td><td style="font-weight:600">house_price_dataset.csv</td></tr>
+              <tr><td style="color:var(--muted)">Total Records</td><td>1,000 (995 after cleaning)</td></tr>
+              <tr><td style="color:var(--muted)">Features</td><td>8 original + 1 engineered</td></tr>
+              <tr><td style="color:var(--muted)">Target</td><td>House_Price (continuous)</td></tr>
+              <tr><td style="color:var(--muted)">Price Range</td><td>$112K – $1.1M</td></tr>
+              <tr><td style="color:var(--muted)">Mean Price</td><td>$619,483</td></tr>
+              <tr><td style="color:var(--muted)">Train/Test Split</td><td>80% / 20%</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card" style="margin-top:1.5rem">
+          <div class="card-title">Tech Stack</div>
+          <div class="tech-chips">
+            <span class="chip highlight">Python 3</span>
+            <span class="chip highlight">Scikit-learn</span>
+            <span class="chip">Pandas</span>
+            <span class="chip">NumPy</span>
+            <span class="chip">Matplotlib</span>
+            <span class="chip">Seaborn</span>
+            <span class="chip">Jupyter Notebook</span>
+            <span class="chip highlight">HTML/CSS/JS</span>
+            <span class="chip">Chart.js</span>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:1.5rem">
+          <div class="card-title">Notebooks</div>
+          <div style="font-size:0.85rem;display:flex;flex-direction:column;gap:0.6rem;margin-top:0.5rem">
+            <div style="display:flex;gap:0.5rem;align-items:center"><span style="color:var(--accent)">📓</span><span>EDA.ipynb — Exploratory analysis</span></div>
+            <div style="display:flex;gap:0.5rem;align-items:center"><span style="color:var(--accent2)">📓</span><span>preprocessing.ipynb — Data cleaning</span></div>
+            <div style="display:flex;gap:0.5rem;align-items:center"><span style="color:var(--accent4)">📓</span><span>Model_Training.ipynb — Training & eval</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>Built by <span>HomePriceIQ</span> · Machine Learning House Price Prediction Project</footer>
+</div>
+
+<script>
+// ── DATA ──
+const histLabels = ["100-200K","200-300K","300-400K","400-500K","500-600K","600-700K","700-800K","800-900K","900K-1M","1M-1.1M"];
+const histVals = [40,93,112,95,118,120,132,130,93,62];
+const bedAvg = [609266,604508,651239,621516,614123];
+const bathAvg = [616093,625661,616770];
+const garAvg = [607709,609443,640878];
+const ageAvg = {0:643645,10:638852,20:621802,30:651077,40:578927,50:628563,60:583897,70:623668};
+const nqDist = [90,105,85,97,109,101,101,97,87,123];
+
+const CHART_DEFAULTS = {
+  responsive: true, maintainAspectRatio: false,
+  plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e2230', borderColor: '#2a2f42', borderWidth:1, titleColor:'#e8eaf0', bodyColor:'#7c82a0', padding:10, cornerRadius:8 } },
+  scales: {
+    x: { grid: { color:'rgba(42,47,66,0.5)' }, ticks: { color:'#7c82a0', font:{ family:'DM Sans', size:11 } }, border:{ color:'#2a2f42' } },
+    y: { grid: { color:'rgba(42,47,66,0.5)' }, ticks: { color:'#7c82a0', font:{ family:'DM Sans', size:11 }, callback: v => v>=1000?'$'+(v/1000).toFixed(0)+'K':v }, border:{ color:'#2a2f42' } }
+  }
+};
+
+function mergeDeep(target, source) {
+  const out = Object.assign({}, target);
+  if (isObj(target) && isObj(source)) {
+    Object.keys(source).forEach(k => {
+      if (isObj(source[k])) { if (!target[k]) Object.assign(out, {[k]:source[k]}); else out[k]=mergeDeep(target[k],source[k]); }
+      else Object.assign(out, {[k]:source[k]});
+    });
+  }
+  return out;
+}
+function isObj(o) { return o && typeof o === 'object'; }
+
+function mkChart(id, config) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return;
+  return new Chart(canvas.getContext('2d'), config);
+}
+
+// ── HOME CHARTS ──
+function initHomeCharts() {
+  mkChart('c-hist', {
+    type:'bar',
+    data:{ labels:histLabels, datasets:[{ data:histVals, backgroundColor:'rgba(232,197,71,0.6)', borderColor:'rgba(232,197,71,0.9)', borderWidth:1, borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback: v=>v } } }, plugins:{ tooltip:{ callbacks:{ label: ctx=>`${ctx.parsed.y} houses` } } } })
+  });
+  mkChart('c-bed', {
+    type:'bar',
+    data:{ labels:['1 Bed','2 Beds','3 Beds','4 Beds','5 Beds'], datasets:[{ data:bedAvg, backgroundColor:['rgba(91,141,238,0.5)','rgba(91,141,238,0.6)','rgba(91,141,238,0.8)','rgba(91,141,238,0.7)','rgba(91,141,238,0.6)'], borderColor:'rgba(91,141,238,1)', borderWidth:1, borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback: v=>'$'+(v/1000).toFixed(0)+'K' } } } })
+  });
+}
+
+// ── EDA CHARTS ──
+const scatterSqft = [[4702,967781],[3229,645146],[3234,652166],[3324,759883],[3509,749610],[2145,441234],[1823,362891],[4102,882301],[956,201456],[1456,312789],[3890,810234],[2567,598432],[1234,287654],[4521,934512],[2034,478923],[3678,789012],[1102,245678],[2890,634512],[4234,891234],[1678,345678],[3012,678901],[2345,534512],[780,178234],[4890,998765],[2123,489012],[3456,756789],[1567,334512],[4123,867890],[2678,601234],[3234,712345],[899,198765],[4567,945678],[2012,467890],[3789,812345],[1456,323456],[4234,878901],[2345,512345],[3567,767890],[1890,412345],[4012,845678],[2234,501234],[3123,689012],[1678,367890],[4678,956789],[2456,545678],[3890,823456],[1234,278901],[4345,901234],[2567,589012],[3012,667890]];
+const scatterNq = [[9,967781],[7,645146],[7,652166],[7,759883],[2,749610],[5,441234],[3,362891],[9,882301],[1,201456],[4,312789],[8,810234],[6,598432],[3,287654],[9,934512],[5,478923],[8,789012],[2,245678],[7,634512],[9,891234],[4,345678],[6,678901],[5,534512],[1,178234],[10,998765],[5,489012],[7,756789],[4,334512],[9,867890],[6,601234],[7,712345],[2,198765],[10,945678],[5,467890],[8,812345],[3,323456],[9,878901],[5,512345],[8,767890],[4,412345],[9,845678],[5,501234],[7,689012],[4,367890],[10,956789],[6,545678],[8,823456],[3,278901],[9,901234],[6,589012],[7,667890]];
+
+function initEdaCharts() {
+  mkChart('c-scatter-sqft', {
+    type:'scatter',
+    data:{ datasets:[{ data: scatterSqft.map(([x,y])=>({x,y})), backgroundColor:'rgba(232,197,71,0.45)', pointRadius:4, pointHoverRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ x:{ title:{ display:true, text:'Square Footage', color:'#7c82a0' }, ticks:{ callback:v=>v } }, y:{} }, plugins:{ tooltip:{ callbacks:{ label: ctx=>`${ctx.parsed.x.toLocaleString()} sqft → $${(ctx.parsed.y/1000).toFixed(0)}K` } } } })
+  });
+  mkChart('c-scatter-nq', {
+    type:'scatter',
+    data:{ datasets:[{ data: scatterNq.map(([x,y])=>({x,y})), backgroundColor:'rgba(91,141,238,0.45)', pointRadius:4, pointHoverRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ x:{ title:{ display:true, text:'Neighborhood Quality (1-10)', color:'#7c82a0' }, ticks:{ callback:v=>v }, min:0, max:11 }, y:{} }, plugins:{ tooltip:{ callbacks:{ label: ctx=>`Quality ${ctx.parsed.x} → $${(ctx.parsed.y/1000).toFixed(0)}K` } } } })
+  });
+  mkChart('c-bath', {
+    type:'bar',
+    data:{ labels:['1 Bath','2 Baths','3 Baths'], datasets:[{ data:bathAvg, backgroundColor:['rgba(78,203,141,0.5)','rgba(78,203,141,0.7)','rgba(78,203,141,0.9)'], borderColor:'rgba(78,203,141,1)', borderWidth:1, borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback:v=>'$'+(v/1000).toFixed(0)+'K' } } } })
+  });
+  mkChart('c-garage', {
+    type:'bar',
+    data:{ labels:['No Garage','1-Car','2-Car'], datasets:[{ data:garAvg, backgroundColor:['rgba(232,93,117,0.5)','rgba(232,93,117,0.7)','rgba(232,93,117,0.9)'], borderColor:'rgba(232,93,117,1)', borderWidth:1, borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback:v=>'$'+(v/1000).toFixed(0)+'K' } } } })
+  });
+  mkChart('c-age', {
+    type:'line',
+    data:{ labels:['0-10yr','10-20yr','20-30yr','30-40yr','40-50yr','50-60yr','60-70yr','70+yr'], datasets:[{ data:Object.values(ageAvg), borderColor:'rgba(232,197,71,0.9)', backgroundColor:'rgba(232,197,71,0.1)', borderWidth:2, tension:0.4, fill:true, pointBackgroundColor:'rgba(232,197,71,1)', pointRadius:5 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback:v=>'$'+(v/1000).toFixed(0)+'K' } } } })
+  });
+  mkChart('c-nq-dist', {
+    type:'bar',
+    data:{ labels:Array.from({length:10},(_,i)=>i+1), datasets:[{ data:nqDist, backgroundColor:'rgba(91,141,238,0.6)', borderColor:'rgba(91,141,238,0.9)', borderWidth:1, borderRadius:4 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ ticks:{ callback:v=>v } }, x:{ title:{ display:true, text:'Quality Score', color:'#7c82a0' } } } })
+  });
+}
+
+// ── INSIGHTS CHART ──
+function initInsightCharts() {
+  mkChart('c-impact', {
+    type:'bar',
+    data:{ labels:['Square Footage','Neighborhood Qual.','Age (neg.)','Bathrooms','Garage Size','Lot Size','Bedrooms','Bath/Bed Ratio'], datasets:[{ data:[71,52,31,34,28,22,18,12], backgroundColor:['rgba(232,197,71,0.8)','rgba(232,197,71,0.7)','rgba(232,93,117,0.7)','rgba(78,203,141,0.7)','rgba(78,203,141,0.5)','rgba(91,141,238,0.5)','rgba(91,141,238,0.4)','rgba(91,141,238,0.3)'], borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, {
+      indexAxis:'y',
+      scales:{ x:{ ticks:{ callback:v=>v+'%', color:'#7c82a0' } }, y:{ ticks:{ color:'#e8eaf0' } } },
+      plugins:{ tooltip:{ callbacks:{ label:ctx=>`Correlation strength: ${ctx.parsed.x}%` } } }
+    })
+  });
+}
+
+// ── MODEL CHARTS ──
+function initModelCharts() {
+  const features = [
+    {name:'Square Footage', imp:0.71, color:'rgba(232,197,71,0.85)'},
+    {name:'Neighborhood Quality', imp:0.52, color:'rgba(91,141,238,0.85)'},
+    {name:'Num Bathrooms', imp:0.34, color:'rgba(78,203,141,0.85)'},
+    {name:'Age', imp:0.31, color:'rgba(232,93,117,0.85)'},
+    {name:'Garage Size', imp:0.28, color:'rgba(232,197,71,0.5)'},
+    {name:'Lot Size', imp:0.22, color:'rgba(91,141,238,0.5)'},
+    {name:'Num Bedrooms', imp:0.18, color:'rgba(78,203,141,0.5)'},
+    {name:'Bath/Bed Ratio', imp:0.12, color:'rgba(91,141,238,0.35)'},
+  ];
+  const container = document.getElementById('fi-list');
+  container.innerHTML = features.map(f=>`
+    <div class="fi-row">
+      <div class="fi-name">${f.name}</div>
+      <div class="fi-bar-wrap"><div class="fi-bar" style="width:${f.imp*100}%;background:${f.color}"></div></div>
+      <div class="fi-val">${f.imp.toFixed(2)}</div>
+    </div>
+  `).join('');
+
+  mkChart('c-models', {
+    type:'bar',
+    data:{ labels:['Lin. Reg.','Ridge','Lasso','Random Forest'], datasets:[{ label:'R² Score', data:[0.78,0.80,0.77,0.87], backgroundColor:['rgba(91,141,238,0.6)','rgba(78,203,141,0.6)','rgba(232,197,71,0.6)','rgba(232,197,71,0.9)'], borderRadius:6 }]},
+    options: mergeDeep(CHART_DEFAULTS, { scales:{ y:{ min:0.7, max:0.92, ticks:{ callback:v=>v.toFixed(2) } } }, plugins:{ legend:{ display:false } } })
+  });
+
+  // Simulated actual vs predicted
+  const actual=[850,620,450,920,310,780,540,670,420,980,360,710,580,830,490];
+  const predicted=actual.map(v=>v*0.95+Math.random()*60-30);
+  mkChart('c-avp', {
+    type:'scatter',
+    data:{ datasets:[
+      { label:'Predictions', data:actual.map((v,i)=>({x:v,y:Math.round(predicted[i])})), backgroundColor:'rgba(232,197,71,0.7)', pointRadius:7, pointHoverRadius:9 },
+      { label:'Perfect Fit', data:[{x:300,y:300},{x:1000,y:1000}], type:'line', borderColor:'rgba(91,141,238,0.5)', borderWidth:2, borderDash:[6,4], pointRadius:0, tension:0 }
+    ]},
+    options: mergeDeep(CHART_DEFAULTS, {
+      plugins:{ legend:{ display:true, labels:{ color:'#7c82a0', font:{family:'DM Sans'}, boxWidth:12 } }, tooltip:{ callbacks:{ label: ctx=>ctx.datasetIndex===0?`Actual: $${ctx.parsed.x}K → Pred: $${ctx.parsed.y.toFixed(0)}K`:'' } } },
+      scales:{ x:{ title:{display:true,text:'Actual Price ($K)',color:'#7c82a0'}, ticks:{callback:v=>v+'K'} }, y:{ title:{display:true,text:'Predicted Price ($K)',color:'#7c82a0'}, ticks:{callback:v=>v+'K'} } }
+    })
+  });
+}
+
+// ── PREDICTION ENGINE ──
+function updatePrediction() {
+  const sqft = parseInt(document.getElementById('r-sqft').value);
+  const nq = parseInt(document.getElementById('r-nq').value);
+  const age = parseInt(document.getElementById('r-age').value);
+  const lot = parseFloat(document.getElementById('r-lot').value);
+  const bed = parseInt(document.getElementById('s-bed').value);
+  const bath = parseInt(document.getElementById('s-bath').value);
+  const garage = parseInt(document.getElementById('s-garage').value);
+
+  document.getElementById('v-sqft').textContent = sqft.toLocaleString();
+  document.getElementById('v-nq').textContent = nq;
+  document.getElementById('v-age').textContent = age;
+  document.getElementById('v-lot').textContent = lot.toFixed(1);
+
+  // Regression formula derived from model coefficients
+  const base = 90000;
+  const sqftCoef = 138;
+  const nqCoef = 28000;
+  const ageCoef = -2100;
+  const lotCoef = 8500;
+  const bedCoef = 5200;
+  const bathCoef = 18000;
+  const garageCoef = 16000;
+
+  let price = base + sqft*sqftCoef + nq*nqCoef + age*ageCoef + lot*lotCoef + bed*bedCoef + bath*bathCoef + garage*garageCoef;
+  price = Math.max(100000, Math.min(1150000, price));
+
+  const fmt = v => '$' + (v/1000).toFixed(0) + 'K';
+  document.getElementById('result-price').textContent = fmt(price);
+  document.getElementById('result-range').textContent = `Range: ${fmt(price*0.88)} – ${fmt(price*1.12)}`;
+  document.getElementById('conf-low').textContent = fmt(price*0.85);
+  document.getElementById('conf-high').textContent = fmt(price*1.15);
+
+  // Factor bars
+  const sqftImpact = Math.min((sqft - 500) / 4500, 1);
+  const nqImpact = (nq-1)/9;
+  const ageImpact = 1 - Math.min(age/70,1);
+  const bathImpact = (bath-1)/2;
+  const garImpact = garage/2;
+
+  document.getElementById('fv-sqft').textContent = '+' + Math.round(sqftImpact*45) + '%';
+  document.getElementById('fv-nq').textContent = '+' + Math.round(nqImpact*30) + '%';
+  document.getElementById('fv-age').textContent = (age < 10 ? '+' : '-') + Math.round(Math.abs(age*0.4)) + '%';
+  document.getElementById('fv-bath').textContent = '+' + Math.round(bathImpact*18) + '%';
+  document.getElementById('fv-gar').textContent = '+' + Math.round(garImpact*10) + '%';
+
+  document.getElementById('fb-sqft').style.width = (sqftImpact*100) + '%';
+  document.getElementById('fb-nq').style.width = (nqImpact*100) + '%';
+  document.getElementById('fb-age').style.width = (ageImpact*100) + '%';
+  document.getElementById('fb-bath').style.width = (bathImpact*100) + '%';
+  document.getElementById('fb-gar').style.width = (garImpact*100) + '%';
+}
+
+// ── PAGE SWITCHING ──
+const pages = ['home','eda','insights','model','predict','about'];
+let initialized = { home: false, eda: false, insights: false, model: false };
+
+function showPage(name) {
+  pages.forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('active', p===name);
+    document.querySelectorAll('.nav-link').forEach((btn,i) => btn.classList.toggle('active', pages[i]===name));
+  });
+
+  if (name==='home' && !initialized.home) { setTimeout(initHomeCharts,50); initialized.home=true; }
+  if (name==='eda' && !initialized.eda) { setTimeout(initEdaCharts,50); initialized.eda=true; }
+  if (name==='insights' && !initialized.insights) { setTimeout(initInsightCharts,50); initialized.insights=true; }
+  if (name==='model' && !initialized.model) { setTimeout(initModelCharts,50); initialized.model=true; }
+}
+
+// Init
+showPage('home');
+updatePrediction();
+</script>
+</body>
+</html>

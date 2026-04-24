@@ -1,0 +1,40 @@
+Here are the conclusions from all the graphs created earlier:
+
+**1. House Price Distribution**
+- House prices are fairly normally distributed after outlier capping
+- No extreme skewness, meaning the cleaned data is well-balanced for modeling
+
+**2. Correlation Heatmap**
+- `Square_Footage` has the strongest positive correlation with House Price
+- `Age` has a negative correlation — older houses tend to be cheaper
+- `Neighborhood_Quality` shows a moderate positive impact on price
+- `Bath_Bed_Ratio`, `Lot_Size` and `Garage_Size` have weaker correlations
+
+**3. Scatter Plots (Top Features vs Price)**
+- `Square_Footage` shows a clear upward trend — larger homes cost more
+- `Neighborhood_Quality` shows a strong positive trend
+- `Lot_Size` has a weaker but still positive relationship
+- `Age` shows a downward trend — newer homes are priced higher
+
+**4. Avg Price by Bedrooms & Bathrooms**
+- More bedrooms generally means higher price, but not always linearly
+- More bathrooms consistently push the price up
+- A 3-bedroom home is the most common and sits near the average price
+
+**5. House Price by Neighborhood Quality**
+- Price spread widens at higher quality scores — premium neighborhoods have more variability
+- Quality score is one of the strongest separators of price bands
+
+**6. House Age by Decade**
+- Homes built in the last 10 years command the highest average price
+- Price drops steadily as age increases beyond 30 years
+
+**7. Garage Size vs Price**
+- Homes with larger garages are priced noticeably higher
+- No garage (size = 0) correlates with the lowest average prices
+
+**8. Best Fit Line Subplots (All Features)**
+- `Square_Footage` and `Neighborhood_Quality` have the steepest positive slopes — strongest predictors
+- `Age` is the only feature with a clearly negative slope
+- `Num_Bedrooms`, `Num_Bathrooms`, `Garage_Size` show moderate positive slopes
+- `Bath_Bed_Ratio` and `Lot_Size` have relatively flat slopes — weaker individual predictors
